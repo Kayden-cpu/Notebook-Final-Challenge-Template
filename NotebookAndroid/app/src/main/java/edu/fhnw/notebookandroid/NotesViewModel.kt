@@ -17,7 +17,7 @@ import java.net.URL
 
 val NOTE_COLORS = listOf("yellow", "blue", "green", "pink", "gray")
 
-data class Note(val id: String, val title: String, val content: String, val color: String)
+data class Note(val id: String, val title: String, val content: String, val color: String, val pinned: Boolean = false)
 
 /** Which note the editor is showing: none, a new note, or an existing one. */
 sealed interface Editing {
@@ -62,14 +62,26 @@ class NotesViewModel : ViewModel() {
     fun open(editing: Editing) { _state.value = _state.value.copy(editing = editing, editorError = null) }
     fun close() { _state.value = _state.value.copy(editing = Editing.None, editorError = null) }
 
-    fun save(title: String, content: String, color: String) {
+    fun save(title: String, content: String, color: String, pinned: Boolean) {
         if (title.isBlank()) { _state.value = _state.value.copy(editorError = "Give your note a title."); return }
         val current = _state.value.editing
         mutate {
-            val json = JSONObject().put("title", title.trim()).put("content", content).put("color", color).toString()
+            val json = JSONObject().put("title", title.trim()).put("content", content).put("color", color).put("pinned", pinned).toString()
             when (current) {
                 is Editing.Existing -> call("PATCH", "/notes/${current.note.id}", json)
                 else -> call("POST", "/notes", json)
+            }
+        }
+    }
+
+    fun togglePin(note: Note) {
+        viewModelScope.launch {
+            try {
+                val (code, _) = call("PATCH", "/notes/${note.id}", JSONObject().put("pinned", !note.pinned).toString())
+                if (code !in 200..299) throw Exception("Request failed ($code)")
+                load()
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(error = e.message ?: "Could not update the note.")
             }
         }
     }
@@ -93,7 +105,7 @@ class NotesViewModel : ViewModel() {
         }
     }
 
-    private fun toNote(o: JSONObject) = Note(o.getString("id"), o.getString("title"), o.optString("content", ""), o.optString("color", "gray"))
+    private fun toNote(o: JSONObject) = Note(o.getString("id"), o.getString("title"), o.optString("content", ""), o.optString("color", "gray"), o.optBoolean("pinned", false))
 
     private suspend fun call(method: String, path: String, body: String? = null): Pair<Int, String> {
         val token = FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token

@@ -8,6 +8,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -38,24 +40,36 @@ private val NoteInk = Color(0xFF16181D)
 
 /** Reusable card: title plus a clamped preview of the content. */
 @Composable
-fun NoteCard(note: Note, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun NoteCard(note: Note, onClick: () -> Unit, onTogglePin: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = noteColor(note.color), contentColor = NoteInk),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(note.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (note.content.isNotBlank()) {
-                Text(note.content, maxLines = 4, overflow = TextOverflow.Ellipsis,
-                    color = Color(0xFF3A3F4A))
+        Box {
+            Column(Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 44.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(note.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (note.content.isNotBlank()) {
+                    Text(note.content, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                        color = Color(0xFF3A3F4A))
+                }
+            }
+            IconButton(onClick = onTogglePin, modifier = Modifier.align(Alignment.TopEnd)) {
+                Text("📌", modifier = Modifier.alpha(if (note.pinned) 1f else 0.35f)
+                    .semantics { contentDescription = if (note.pinned) "Unpin note" else "Pin note" })
             }
         }
     }
 }
 
 @Composable
-fun NotesScreen(state: NotesUiState, onOpen: (Editing) -> Unit, onRetry: () -> Unit, onLogout: () -> Unit) {
+private fun SectionLabel(text: String) {
+    Text(text.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+}
+
+@Composable
+fun NotesScreen(state: NotesUiState, onOpen: (Editing) -> Unit, onTogglePin: (Note) -> Unit, onRetry: () -> Unit, onLogout: () -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onLogout) { Text("Log out", color = Danger) }
@@ -84,7 +98,13 @@ fun NotesScreen(state: NotesUiState, onOpen: (Editing) -> Unit, onRetry: () -> U
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 24.dp),
             ) {
-                items(state.notes, key = { it.id }) { note -> NoteCard(note, onClick = { onOpen(Editing.Existing(note)) }) }
+                val (pinned, others) = state.notes.partition { it.pinned }
+                if (pinned.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "pinned-header") { SectionLabel("Pinned") }
+                    items(pinned, key = { it.id }) { note -> NoteCard(note, onClick = { onOpen(Editing.Existing(note)) }, onTogglePin = { onTogglePin(note) }) }
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "others-header") { SectionLabel("Others") }
+                }
+                items(others, key = { it.id }) { note -> NoteCard(note, onClick = { onOpen(Editing.Existing(note)) }, onTogglePin = { onTogglePin(note) }) }
             }
         }
     }
@@ -93,12 +113,13 @@ fun NotesScreen(state: NotesUiState, onOpen: (Editing) -> Unit, onRetry: () -> U
 @Composable
 fun NoteEditorScreen(
     editing: Editing, state: NotesUiState,
-    onSave: (String, String, String) -> Unit, onDelete: () -> Unit, onClose: () -> Unit,
+    onSave: (String, String, String, Boolean) -> Unit, onDelete: () -> Unit, onClose: () -> Unit,
 ) {
     val existing = (editing as? Editing.Existing)?.note
     var title by remember { mutableStateOf(existing?.title ?: "") }
     var content by remember { mutableStateOf(existing?.content ?: "") }
     var color by remember { mutableStateOf(existing?.color ?: "gray") }
+    var pinned by remember { mutableStateOf(existing?.pinned ?: false) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 16.dp),
@@ -126,8 +147,13 @@ fun NoteEditorScreen(
                 )
             }
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Switch(checked = pinned, onCheckedChange = { pinned = it })
+            Spacer(Modifier.width(12.dp))
+            Text("Pin to top")
+        }
         state.editorError?.let { Text(it, color = Danger) }
-        Button(onClick = { onSave(title, content, color) }, enabled = !state.saving,
+        Button(onClick = { onSave(title, content, color, pinned) }, enabled = !state.saving,
             modifier = Modifier.fillMaxWidth().height(52.dp).padding(bottom = 0.dp), shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Brand, contentColor = Color.White)) {
             if (state.saving) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)

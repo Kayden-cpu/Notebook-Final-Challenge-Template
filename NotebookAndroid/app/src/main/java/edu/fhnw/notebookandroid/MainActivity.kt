@@ -51,7 +51,7 @@ fun NotesRoot(onLogout: () -> Unit, vm: NotesViewModel = viewModel(key = com.goo
     val notes by vm.state.collectAsStateWithLifecycle()
     val editing = notes.editing
     if (editing == Editing.None) {
-        NotesScreen(notes, onOpen = vm::open, onRetry = vm::load, onLogout = onLogout)
+        NotesScreen(notes, onOpen = vm::open, onTogglePin = vm::togglePin, onRetry = vm::load, onLogout = onLogout)
     } else {
         // key() gives each opened note a fresh editor state
         androidx.compose.runtime.key(editing) {
