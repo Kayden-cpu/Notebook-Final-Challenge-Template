@@ -1,9 +1,14 @@
 import SwiftUI
+import FirebaseAuth
 
-/// Shows Home when a Firebase user exists, otherwise Login.
+/// Shows the notes screen when a Firebase user exists, otherwise Login.
 struct RootView: View {
     @Environment(AuthViewModel.self) private var auth
     var body: some View {
-        if auth.user != nil { HomeView() } else { LoginView() }
+        if let user = auth.user {
+            NotesView().id(user.uid) // fresh view model per user
+        } else {
+            LoginView()
+        }
     }
 }
