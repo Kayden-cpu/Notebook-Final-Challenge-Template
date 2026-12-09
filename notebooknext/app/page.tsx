@@ -31,11 +31,21 @@ export default function Home() {
 
   if (loading || !user) return <div className="card"><p>Loading…</p></div>;
 
-  async function save(title: string, content: string, color: NoteColor) {
-    if (editing === "new") await createNote({ title, content, color });
-    else if (editing) await updateNote(editing.id, { title, content, color });
+  async function save(title: string, content: string, color: NoteColor, pinned: boolean) {
+    if (editing === "new") await createNote({ title, content, color, pinned });
+    else if (editing) await updateNote(editing.id, { title, content, color, pinned });
     setEditing(null);
     await load();
+  }
+
+  async function togglePin(n: Note) {
+    try {
+      await updateNote(n.id, { pinned: !n.pinned });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update the note.");
+      setStatus("error");
+    }
   }
 
   async function remove() {
@@ -69,9 +79,20 @@ export default function Home() {
           </div>
         )}
         {status === "ready" && notes.length > 0 && (
-          <div className="grid">
-            {notes.map((n) => <NoteCard key={n.id} note={n} onOpen={setEditing} />)}
-          </div>
+          <>
+            {notes.some((n) => n.pinned) && (
+              <>
+                <h2 className="section-label">Pinned</h2>
+                <div className="grid">
+                  {notes.filter((n) => n.pinned).map((n) => <NoteCard key={n.id} note={n} onOpen={setEditing} onTogglePin={togglePin} />)}
+                </div>
+                <h2 className="section-label">Others</h2>
+              </>
+            )}
+            <div className="grid">
+              {notes.filter((n) => !n.pinned).map((n) => <NoteCard key={n.id} note={n} onOpen={setEditing} onTogglePin={togglePin} />)}
+            </div>
+          </>
         )}
       </main>
 

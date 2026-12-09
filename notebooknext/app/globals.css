@@ -35,6 +35,13 @@ button.link { background:none; border:0; color:var(--accent); cursor:pointer; fo
 .content { padding:24px; max-width:1200px; margin:0 auto; }
 .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:16px; align-items:start; }
 .note-card { text-align:left; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; cursor:pointer; color:var(--ink); font-family:inherit; box-shadow:0 1px 4px rgba(0,0,0,.06); }
+.note-card { position:relative; padding:0; }
+.note-open { all:unset; display:block; box-sizing:border-box; width:100%; padding:16px 44px 16px 16px; cursor:pointer; }
+.pin { position:absolute; top:8px; right:8px; border:0; background:transparent; font-size:1rem; cursor:pointer; opacity:.35; filter:grayscale(1); padding:4px; }
+.note-card:hover .pin, .pin:focus-visible { opacity:.7; }
+.pin.pinned { opacity:1; filter:none; }
+.section-label { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:16px 0 8px; }
+.pin-toggle { display:flex; align-items:center; gap:8px; font-size:.95rem; }
 .note-card:hover { border-color:var(--accent); }
 .note-card h3 { margin:0 0 8px; font-size:1.05rem; overflow-wrap:anywhere; }
 .note-card p { margin:0; color:var(--muted); line-height:1.4; display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-wrap; overflow-wrap:anywhere; }

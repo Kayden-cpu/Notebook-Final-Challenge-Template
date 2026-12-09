@@ -4,7 +4,7 @@ import { NOTE_COLORS, type Note, type NoteColor } from "@/lib/notes-api";
 
 type Props = {
   note: Note | null; // null = creating a new note
-  onSave: (title: string, content: string, color: NoteColor) => Promise<void>;
+  onSave: (title: string, content: string, color: NoteColor, pinned: boolean) => Promise<void>;
   onDelete: () => Promise<void>;
   onClose: () => void;
 };
@@ -13,6 +13,7 @@ export default function NoteEditor({ note, onSave, onDelete, onClose }: Props) {
   const [title, setTitle] = useState(note?.title ?? "");
   const [content, setContent] = useState(note?.content ?? "");
   const [color, setColor] = useState<NoteColor>(note?.color ?? "gray");
+  const [pinned, setPinned] = useState(note?.pinned ?? false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -31,7 +32,7 @@ export default function NoteEditor({ note, onSave, onDelete, onClose }: Props) {
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return setError("Give your note a title.");
-    run(() => onSave(title.trim(), content, color));
+    run(() => onSave(title.trim(), content, color, pinned));
   }
 
   return (
@@ -51,6 +52,9 @@ export default function NoteEditor({ note, onSave, onDelete, onClose }: Props) {
               className={`swatch color-${c}${color === c ? " selected" : ""}`} onClick={() => setColor(c)} />
           ))}
         </div>
+        <label className="pin-toggle">
+          <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> Pin to top
+        </label>
         {error && <div className="error" role="alert">{error}</div>}
 
         {confirming ? (
