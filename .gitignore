@@ -24,3 +24,7 @@ local.properties
 # iOS
 DerivedData/
 *.xcresult
+
+# Firebase client config (contains an API key the secret scan flags): keep local
+google-services.json
+GoogleService-Info.plist
