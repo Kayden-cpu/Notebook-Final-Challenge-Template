@@ -13,6 +13,19 @@ struct NotesView: View {
 
     private let columns = [GridItem(.adaptive(minimum: 160), spacing: 12)]
 
+    private func sectionLabel(_ text: String) -> some View {
+        Text(text.uppercased()).font(.caption).bold().foregroundStyle(.secondary)
+    }
+
+    private func grid(_ notes: [Note]) -> some View {
+        LazyVGrid(columns: columns, spacing: 12) {
+            ForEach(notes) { note in
+                NoteCard(note: note, onTogglePin: { Task { await viewModel.togglePin(note) } })
+                    .onTapGesture { editing = Editing(note: note) }
+            }
+        }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -38,12 +51,13 @@ struct NotesView: View {
                         Text("Tap + to create your first note.").foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity).padding(.top, 60)
                 } else {
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(viewModel.notes) { note in
-                            Button { editing = Editing(note: note) } label: { NoteCard(note: note) }
-                                .buttonStyle(.plain)
-                        }
+                    let pinned = viewModel.notes.filter(\.pinned)
+                    if !pinned.isEmpty {
+                        sectionLabel("Pinned")
+                        grid(pinned)
+                        sectionLabel("Others")
                     }
+                    grid(viewModel.notes.filter { !$0.pinned })
                 }
             }
             .padding(20)

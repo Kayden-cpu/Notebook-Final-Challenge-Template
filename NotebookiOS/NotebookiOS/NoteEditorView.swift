@@ -8,6 +8,7 @@ struct NoteEditorView: View {
     @State private var title: String
     @State private var content: String
     @State private var color: NoteColor
+    @State private var pinned: Bool
     @State private var saving = false
     @State private var error: String?
     @State private var confirmDelete = false
@@ -17,6 +18,7 @@ struct NoteEditorView: View {
         self.viewModel = viewModel
         _title = State(initialValue: note?.title ?? "")
         _content = State(initialValue: note?.content ?? "")
+        _pinned = State(initialValue: note?.pinned ?? false)
         _color = State(initialValue: NoteColor.named(note?.color ?? "gray"))
     }
 
@@ -47,6 +49,7 @@ struct NoteEditorView: View {
                         .accessibilityLabel("\(c.rawValue) color")
                 }
             }
+            Toggle("Pin to top", isOn: $pinned)
             if let error { Text(error).font(.callout).foregroundStyle(.red) }
             PrimaryButton(title: "Save", loading: saving) { Task { await save() } }
         }
@@ -64,7 +67,7 @@ struct NoteEditorView: View {
         saving = true
         defer { saving = false }
         do {
-            try await viewModel.save(id: note?.id, title: title.trimmingCharacters(in: .whitespaces), content: content, color: color.rawValue)
+            try await viewModel.save(id: note?.id, title: title.trimmingCharacters(in: .whitespaces), content: content, color: color.rawValue, pinned: pinned)
             dismiss()
         } catch { self.error = NotesViewModel.text(for: error) }
     }

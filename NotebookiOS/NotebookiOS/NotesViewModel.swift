@@ -7,13 +7,28 @@ struct Note: Identifiable, Decodable, Hashable {
     let title: String
     let content: String
     let color: String
+    var pinned: Bool = false
+
+    // Notes saved before pinning existed come back without the field.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        content = try c.decodeIfPresent(String.self, forKey: .content) ?? ""
+        color = try c.decodeIfPresent(String.self, forKey: .color) ?? "gray"
+        pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
+    }
+    private enum CodingKeys: String, CodingKey { case id, title, content, color, pinned }
 }
 
 struct NoteBody: Encodable {
     let title: String
     let content: String
     let color: String
+    let pinned: Bool
 }
+
+struct PinBody: Encodable { let pinned: Bool }
 
 /// Talks to the NestJS API; every request carries the Firebase ID token.
 @Observable
@@ -36,10 +51,20 @@ final class NotesViewModel {
     }
 
     /// Creates a note when `id` is nil, otherwise updates it. Throws so the editor can show the error.
-    func save(id: String?, title: String, content: String, color: String) async throws {
-        let body = try JSONEncoder().encode(NoteBody(title: title, content: content, color: color))
+    func save(id: String?, title: String, content: String, color: String, pinned: Bool) async throws {
+        let body = try JSONEncoder().encode(NoteBody(title: title, content: content, color: color, pinned: pinned))
         let _: Note = try await send(id == nil ? "POST" : "PATCH", id.map { "/notes/\($0)" } ?? "/notes", body: body)
         await load()
+    }
+
+    func togglePin(_ note: Note) async {
+        do {
+            let body = try JSONEncoder().encode(PinBody(pinned: !note.pinned))
+            let _: Note = try await send("PATCH", "/notes/\(note.id)", body: body)
+            await load()
+        } catch {
+            errorMessage = Self.text(for: error)
+        }
     }
 
     func delete(id: String) async throws {
