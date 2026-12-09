@@ -1,7 +1,9 @@
 import { auth } from "./firebase";
 
-export type Note = { id: string; title: string; content: string; createdAt: string; updatedAt: string };
-export type NoteInput = { title: string; content: string };
+export const NOTE_COLORS = ["yellow", "blue", "green", "pink", "gray"] as const;
+export type NoteColor = (typeof NOTE_COLORS)[number];
+export type Note = { id: string; color: NoteColor; title: string; content: string; createdAt: string; updatedAt: string };
+export type NoteInput = { title: string; content: string; color: NoteColor };
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 

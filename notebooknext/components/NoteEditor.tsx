@@ -1,10 +1,10 @@
 "use client";
 import { FormEvent, useState } from "react";
-import type { Note } from "@/lib/notes-api";
+import { NOTE_COLORS, type Note, type NoteColor } from "@/lib/notes-api";
 
 type Props = {
   note: Note | null; // null = creating a new note
-  onSave: (title: string, content: string) => Promise<void>;
+  onSave: (title: string, content: string, color: NoteColor) => Promise<void>;
   onDelete: () => Promise<void>;
   onClose: () => void;
 };
@@ -12,6 +12,7 @@ type Props = {
 export default function NoteEditor({ note, onSave, onDelete, onClose }: Props) {
   const [title, setTitle] = useState(note?.title ?? "");
   const [content, setContent] = useState(note?.content ?? "");
+  const [color, setColor] = useState<NoteColor>(note?.color ?? "gray");
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,12 +31,12 @@ export default function NoteEditor({ note, onSave, onDelete, onClose }: Props) {
   function submit(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return setError("Give your note a title.");
-    run(() => onSave(title.trim(), content));
+    run(() => onSave(title.trim(), content, color));
   }
 
   return (
     <div className="overlay" onClick={onClose}>
-      <form className="editor" onSubmit={submit} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+      <form className={`editor color-${color}`} onSubmit={submit} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <button type="button" className="close" onClick={onClose} aria-label="Close editor">×</button>
         <label htmlFor="title">Title
           <input id="title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} autoFocus />
@@ -43,6 +44,13 @@ export default function NoteEditor({ note, onSave, onDelete, onClose }: Props) {
         <label htmlFor="content">Note
           <textarea id="content" rows={8} value={content} onChange={(e) => setContent(e.target.value)} />
         </label>
+        <div className="swatches" role="radiogroup" aria-label="Color">
+          <span>Color</span>
+          {NOTE_COLORS.map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={c}
+              className={`swatch color-${c}${color === c ? " selected" : ""}`} onClick={() => setColor(c)} />
+          ))}
+        </div>
         {error && <div className="error" role="alert">{error}</div>}
 
         {confirming ? (

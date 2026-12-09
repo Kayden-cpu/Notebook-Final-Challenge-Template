@@ -7,7 +7,7 @@ import NoteCard from "@/components/NoteCard";
 import NoteEditor from "@/components/NoteEditor";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth-context";
-import { createNote, deleteNote, listNotes, Note, updateNote } from "@/lib/notes-api";
+import { createNote, deleteNote, listNotes, Note, NoteColor, updateNote } from "@/lib/notes-api";
 
 export default function Home() {
   const router = useRouter();
@@ -31,9 +31,9 @@ export default function Home() {
 
   if (loading || !user) return <div className="card"><p>Loading…</p></div>;
 
-  async function save(title: string, content: string) {
-    if (editing === "new") await createNote({ title, content });
-    else if (editing) await updateNote(editing.id, { title, content });
+  async function save(title: string, content: string, color: NoteColor) {
+    if (editing === "new") await createNote({ title, content, color });
+    else if (editing) await updateNote(editing.id, { title, content, color });
     setEditing(null);
     await load();
   }
