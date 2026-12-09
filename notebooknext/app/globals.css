@@ -41,6 +41,8 @@ button.link { background:none; border:0; color:var(--accent); cursor:pointer; fo
 .note-card:hover .pin, .pin:focus-visible { opacity:.7; }
 .pin.pinned { opacity:1; filter:none; }
 .section-label { font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:16px 0 8px; }
+.pin-inline { position:static; margin-left:auto; font-size:1.3rem; opacity:.4; }
+.pin-inline.pinned { opacity:1; }
 .pin-toggle { display:flex; align-items:center; gap:8px; font-size:.95rem; }
 .note-card:hover { border-color:var(--accent); }
 .note-card h3 { margin:0 0 8px; font-size:1.05rem; overflow-wrap:anywhere; }

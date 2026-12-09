@@ -48,8 +48,13 @@ struct NoteEditorView: View {
                         .onTapGesture { color = c }
                         .accessibilityLabel("\(c.rawValue) color")
                 }
+                Spacer()
+                Button { pinned.toggle() } label: {
+                    Image(systemName: pinned ? "pin.fill" : "pin").font(.title2).opacity(pinned ? 1 : 0.4)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(pinned ? "Unpin note" : "Pin note")
             }
-            Toggle("Pin to top", isOn: $pinned)
             if let error { Text(error).font(.callout).foregroundStyle(.red) }
             PrimaryButton(title: "Save", loading: saving) { Task { await save() } }
         }

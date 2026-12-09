@@ -51,10 +51,10 @@ export default function NoteEditor({ note, onSave, onDelete, onClose }: Props) {
             <button key={c} type="button" role="radio" aria-checked={color === c} aria-label={c}
               className={`swatch color-${c}${color === c ? " selected" : ""}`} onClick={() => setColor(c)} />
           ))}
+          <button type="button" className={`pin pin-inline${pinned ? " pinned" : ""}`} aria-pressed={pinned}
+            aria-label={pinned ? "Unpin note" : "Pin note"} title={pinned ? "Unpin" : "Pin to top"}
+            onClick={() => setPinned(!pinned)}>📌</button>
         </div>
-        <label className="pin-toggle">
-          <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} /> Pin to top
-        </label>
         {error && <div className="error" role="alert">{error}</div>}
 
         {confirming ? (

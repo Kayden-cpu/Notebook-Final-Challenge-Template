@@ -146,11 +146,11 @@ fun NoteEditorScreen(
                         .semantics { contentDescription = "$name color" },
                 )
             }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Switch(checked = pinned, onCheckedChange = { pinned = it })
-            Spacer(Modifier.width(12.dp))
-            Text("Pin to top")
+            Spacer(Modifier.weight(1f))
+            Text("📌", fontSize = 24.sp,
+                modifier = Modifier.alpha(if (pinned) 1f else 0.35f)
+                    .clickable { pinned = !pinned }
+                    .semantics { contentDescription = if (pinned) "Unpin note" else "Pin note" })
         }
         state.editorError?.let { Text(it, color = Danger) }
         Button(onClick = { onSave(title, content, color, pinned) }, enabled = !state.saving,
