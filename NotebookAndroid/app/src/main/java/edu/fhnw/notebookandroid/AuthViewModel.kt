@@ -71,13 +71,15 @@ class AuthViewModel : ViewModel() {
             val result = withContext(Dispatchers.IO) {
                 try {
                     val conn = URL("$apiBase/authed").openConnection() as HttpURLConnection
+                    conn.connectTimeout = 5000 // fail fast instead of hanging forever
+                    conn.readTimeout = 10000
                     token?.let { conn.setRequestProperty("Authorization", "Bearer $it") }
                     val code = conn.responseCode
                     val body = (if (code in 200..299) conn.inputStream else conn.errorStream)
                         ?.bufferedReader()?.readText().orEmpty()
                     "$code $body"
                 } catch (e: Exception) {
-                    "Could not reach the API. Is it running?"
+                    "Could not reach $apiBase (${e.javaClass.simpleName}: ${e.message}). Is the API running and reachable from this device?"
                 }
             }
             _state.value = _state.value.copy(apiResult = result)

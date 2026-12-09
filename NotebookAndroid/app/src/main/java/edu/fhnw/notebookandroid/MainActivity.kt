@@ -1,6 +1,9 @@
 package edu.fhnw.notebookandroid
 
+import android.content.pm.PackageManager
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,8 +20,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        askForLocalNetworkAccess()
         setContent { NotebookAndroidTheme { AppRoot() } }
     }
+}
+
+/** Android 17+ requires a runtime grant before the app can reach the dev API on the local network. */
+private fun MainActivity.askForLocalNetworkAccess() {
+    val permission = "android.permission.ACCESS_LOCAL_NETWORK"
+    if (android.os.Build.VERSION.SDK_INT < 37) return
+    if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) return
+    registerForActivityResult(ActivityResultContracts.RequestPermission()) { }.launch(permission)
 }
 
 /** Home when signed in; otherwise Login or Register. */
