@@ -15,6 +15,7 @@ const toResponse = (n: NoteDocument) => ({
   title: n.title,
   content: n.content,
   color: n.color,
+  pinned: n.pinned,
   createdAt: n.createdAt,
   updatedAt: n.updatedAt,
 });

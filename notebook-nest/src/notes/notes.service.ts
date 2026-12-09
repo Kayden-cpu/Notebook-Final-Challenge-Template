@@ -14,11 +14,13 @@ export class NotesService {
   constructor(@InjectModel(Note.name) private readonly model: Model<NoteDocument>) {}
 
   create(ownerUid: string, dto: CreateNoteDto) {
-    return this.model.create({ ownerUid, title: dto.title, content: dto.content ?? '', ...(dto.color && { color: dto.color }) });
+    return this.model.create({ ownerUid, title: dto.title, content: dto.content ?? '', ...(dto.color && { color: dto.color }), ...(dto.pinned !== undefined && { pinned: dto.pinned }) });
   }
 
-  findAll(ownerUid: string) {
-    return this.model.find({ ownerUid }).sort({ updatedAt: -1 }).exec();
+  /** Pinned first, then newest. Sorted here so notes saved before pinning existed (no field) count as unpinned. */
+  async findAll(ownerUid: string) {
+    const notes = await this.model.find({ ownerUid }).sort({ updatedAt: -1 }).exec();
+    return [...notes.filter((n) => n.pinned), ...notes.filter((n) => !n.pinned)];
   }
 
   async findOne(ownerUid: string, id: string) {

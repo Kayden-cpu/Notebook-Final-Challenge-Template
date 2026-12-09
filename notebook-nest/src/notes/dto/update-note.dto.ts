@@ -1,4 +1,4 @@
-import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 import { NOTE_COLORS, type NoteColor } from '../note.schema.js';
 
 export class UpdateNoteDto {
@@ -16,4 +16,8 @@ export class UpdateNoteDto {
   @IsOptional()
   @IsIn(NOTE_COLORS)
   color?: NoteColor;
+
+  @IsOptional()
+  @IsBoolean()
+  pinned?: boolean;
 }

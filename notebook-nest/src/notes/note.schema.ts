@@ -21,6 +21,9 @@ export class Note {
   @Prop({ type: String, enum: NOTE_COLORS, default: 'gray' })
   color!: NoteColor;
 
+  @Prop({ default: false })
+  pinned!: boolean;
+
   createdAt!: Date;
   updatedAt!: Date;
 }

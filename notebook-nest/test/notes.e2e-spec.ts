@@ -75,6 +75,18 @@ describe('Notes API (e2e)', () => {
     await request(app.getHttpServer()).post('/notes').set(as('alice')).send({ title: 'c', color: 'purple' }).expect(400);
   });
 
+  it('pins notes, defaults to unpinned, and lists pinned notes first', async () => {
+    const a = await request(app.getHttpServer()).post('/notes').set(as('alice')).send({ title: 'older' }).expect(201);
+    expect(a.body.pinned).toBe(false);
+    await request(app.getHttpServer()).post('/notes').set(as('alice')).send({ title: 'newer' }).expect(201);
+    const pinned = await request(app.getHttpServer()).patch(`/notes/${a.body.id}`).set(as('alice'))
+      .send({ pinned: true }).expect(200);
+    expect(pinned.body.pinned).toBe(true);
+    const list = await request(app.getHttpServer()).get('/notes').set(as('alice')).expect(200);
+    expect(list.body[0].title).toBe('older');
+    await request(app.getHttpServer()).patch(`/notes/${a.body.id}`).set(as('alice')).send({ pinned: 'yes' }).expect(400);
+  });
+
   it('requires authentication', async () => {
     await request(app.getHttpServer()).get('/notes').expect(401);
     await request(app.getHttpServer()).post('/notes').send({ title: 'x' }).expect(401);
