@@ -1,43 +1,84 @@
 "use client";
 import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Logo from "@/components/Logo";
+import NoteCard from "@/components/NoteCard";
+import NoteEditor from "@/components/NoteEditor";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/lib/auth-context";
-
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
+import { createNote, deleteNote, listNotes, Note, updateNote } from "@/lib/notes-api";
 
 export default function Home() {
   const router = useRouter();
   const { user, loading } = useAuth();
-  const [result, setResult] = useState("");
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [error, setError] = useState("");
+  const [editing, setEditing] = useState<Note | "new" | null>(null);
 
   useEffect(() => { if (!loading && !user) router.replace("/login"); }, [user, loading, router]);
 
+  const load = useCallback(
+    () =>
+      listNotes()
+        .then((n) => { setNotes(n); setStatus("ready"); })
+        .catch((e) => { setError(e instanceof Error ? e.message : "Could not load notes."); setStatus("error"); }),
+    []
+  );
+
+  useEffect(() => { if (user) load(); }, [user, load]);
+
   if (loading || !user) return <div className="card"><p>Loading…</p></div>;
 
-  async function callApi(mode: "valid" | "none" | "invalid") {
-    setResult("Calling API…");
-    try {
-      const headers: Record<string, string> = {};
-      if (mode === "valid") headers.Authorization = `Bearer ${await user!.getIdToken()}`;
-      if (mode === "invalid") headers.Authorization = "Bearer not-a-real-token";
-      const res = await fetch(`${API}/authed`, { headers });
-      setResult(`${res.status} ${await res.text()}`);
-    } catch {
-      setResult("Could not reach the API. Is it running?");
-    }
+  async function save(title: string, content: string) {
+    if (editing === "new") await createNote({ title, content });
+    else if (editing) await updateNote(editing.id, { title, content });
+    setEditing(null);
+    await load();
+  }
+
+  async function remove() {
+    if (editing && editing !== "new") await deleteNote(editing.id);
+    setEditing(null);
+    await load();
   }
 
   return (
-    <div className="card">
-      <h1>Pocket Notebook</h1>
-      <p>Signed in as <strong>{user.email}</strong></p>
-      <button className="primary" onClick={() => callApi("valid")}>Call /authed (valid token)</button>
-      <button className="link" onClick={() => callApi("none")}>Test with no token</button>
-      <button className="link" onClick={() => callApi("invalid")}>Test with invalid token</button>
-      {result && <div className="ok" style={{ wordBreak: "break-all" }}>{result}</div>}
-      <button className="link" onClick={() => signOut(auth).then(() => router.replace("/login"))}>Log out</button>
+    <div className="app">
+      <header className="topbar">
+        <Logo />
+        <span className="spacer" />
+        <button className="btn primary-btn" onClick={() => setEditing("new")}>+ New note</button>
+        <button className="link" onClick={() => signOut(auth).then(() => router.replace("/login"))}>Log out</button>
+      </header>
+
+      <main className="content">
+        {status === "loading" && <p className="state">Loading your notes…</p>}
+        {status === "error" && (
+          <div className="state">
+            <p className="error">{error}</p>
+            <button className="btn" onClick={() => { setStatus("loading"); load(); }}>Try again</button>
+          </div>
+        )}
+        {status === "ready" && notes.length === 0 && (
+          <div className="state">
+            <h2>No notes yet</h2>
+            <p>Create your first note to get started.</p>
+            <button className="btn primary-btn" onClick={() => setEditing("new")}>+ New note</button>
+          </div>
+        )}
+        {status === "ready" && notes.length > 0 && (
+          <div className="grid">
+            {notes.map((n) => <NoteCard key={n.id} note={n} onOpen={setEditing} />)}
+          </div>
+        )}
+      </main>
+
+      {editing && (
+        <NoteEditor key={editing === "new" ? "new" : editing.id} note={editing === "new" ? null : editing}
+          onSave={save} onDelete={remove} onClose={() => setEditing(null)} />
+      )}
     </div>
   );
 }
