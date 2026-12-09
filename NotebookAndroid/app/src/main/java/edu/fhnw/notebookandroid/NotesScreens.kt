@@ -46,7 +46,7 @@ fun NoteCard(note: Note, onClick: () -> Unit, onTogglePin: () -> Unit, modifier:
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = noteColor(note.color), contentColor = NoteInk),
     ) {
-        Box {
+        Box(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 44.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(note.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (note.content.isNotBlank()) {
