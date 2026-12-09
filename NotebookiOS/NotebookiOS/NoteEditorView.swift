@@ -7,6 +7,7 @@ struct NoteEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var title: String
     @State private var content: String
+    @State private var color: NoteColor
     @State private var saving = false
     @State private var error: String?
     @State private var confirmDelete = false
@@ -16,6 +17,7 @@ struct NoteEditorView: View {
         self.viewModel = viewModel
         _title = State(initialValue: note?.title ?? "")
         _content = State(initialValue: note?.content ?? "")
+        _color = State(initialValue: NoteColor.named(note?.color ?? "gray"))
     }
 
     var body: some View {
@@ -35,11 +37,22 @@ struct NoteEditorView: View {
                 .scrollContentBackground(.hidden)
                 .padding(8)
                 .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            HStack(spacing: 12) {
+                Text("Color").font(.subheadline).bold()
+                ForEach(NoteColor.allCases, id: \.self) { c in
+                    Circle().fill(c.fill)
+                        .frame(width: 34, height: 34)
+                        .overlay(Circle().stroke(color == c ? Color.black : Color.black.opacity(0.15), lineWidth: color == c ? 3 : 1))
+                        .onTapGesture { color = c }
+                        .accessibilityLabel("\(c.rawValue) color")
+                }
+            }
             if let error { Text(error).font(.callout).foregroundStyle(.red) }
             PrimaryButton(title: "Save", loading: saving) { Task { await save() } }
         }
         .padding(20)
-        .background(Color(.systemGroupedBackground))
+        .background(color.fill.ignoresSafeArea())
+        .environment(\.colorScheme, .light) // pastel backgrounds need dark text
         .confirmationDialog("Delete this note?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await remove() } }
             Button("Keep", role: .cancel) {}
@@ -51,7 +64,7 @@ struct NoteEditorView: View {
         saving = true
         defer { saving = false }
         do {
-            try await viewModel.save(id: note?.id, title: title.trimmingCharacters(in: .whitespaces), content: content)
+            try await viewModel.save(id: note?.id, title: title.trimmingCharacters(in: .whitespaces), content: content, color: color.rawValue)
             dismiss()
         } catch { self.error = NotesViewModel.text(for: error) }
     }

@@ -6,11 +6,13 @@ struct Note: Identifiable, Decodable, Hashable {
     let id: String
     let title: String
     let content: String
+    let color: String
 }
 
 struct NoteBody: Encodable {
     let title: String
     let content: String
+    let color: String
 }
 
 /// Talks to the NestJS API; every request carries the Firebase ID token.
@@ -34,8 +36,8 @@ final class NotesViewModel {
     }
 
     /// Creates a note when `id` is nil, otherwise updates it. Throws so the editor can show the error.
-    func save(id: String?, title: String, content: String) async throws {
-        let body = try JSONEncoder().encode(NoteBody(title: title, content: content))
+    func save(id: String?, title: String, content: String, color: String) async throws {
+        let body = try JSONEncoder().encode(NoteBody(title: title, content: content, color: color))
         let _: Note = try await send(id == nil ? "POST" : "PATCH", id.map { "/notes/\($0)" } ?? "/notes", body: body)
         await load()
     }

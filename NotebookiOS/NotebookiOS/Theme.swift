@@ -51,3 +51,20 @@ struct PrimaryButton: View {
         .disabled(loading)
     }
 }
+
+/// The five note colors the API accepts, as fixed pastels with dark text.
+enum NoteColor: String, CaseIterable {
+    case yellow, blue, green, pink, gray
+
+    var fill: Color {
+        switch self {
+        case .yellow: Color(red: 0.98, green: 0.93, blue: 0.71)
+        case .blue: Color(red: 0.81, green: 0.89, blue: 1.0)
+        case .green: Color(red: 0.83, green: 0.94, blue: 0.86)
+        case .pink: Color(red: 0.98, green: 0.83, blue: 0.88)
+        case .gray: Color(red: 0.90, green: 0.91, blue: 0.92)
+        }
+    }
+
+    static func named(_ name: String) -> NoteColor { NoteColor(rawValue: name) ?? .gray }
+}
