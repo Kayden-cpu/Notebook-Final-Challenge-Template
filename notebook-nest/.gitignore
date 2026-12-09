@@ -8,3 +8,4 @@ serviceAccountKey.json
 *-firebase-adminsdk-*.json
 firebase-service-account*.json
 .DS_Store
+!.env.example

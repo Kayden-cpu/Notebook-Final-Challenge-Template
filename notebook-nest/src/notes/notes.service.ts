@@ -14,7 +14,7 @@ export class NotesService {
   constructor(@InjectModel(Note.name) private readonly model: Model<NoteDocument>) {}
 
   create(ownerUid: string, dto: CreateNoteDto) {
-    return this.model.create({ ownerUid, title: dto.title, content: dto.content ?? '' });
+    return this.model.create({ ownerUid, title: dto.title, content: dto.content ?? '', ...(dto.color && { color: dto.color }) });
   }
 
   findAll(ownerUid: string) {

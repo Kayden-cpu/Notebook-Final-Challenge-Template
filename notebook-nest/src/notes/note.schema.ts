@@ -3,6 +3,9 @@ import { HydratedDocument } from 'mongoose';
 
 export type NoteDocument = HydratedDocument<Note>;
 
+export const NOTE_COLORS = ['yellow', 'blue', 'green', 'pink', 'gray'] as const;
+export type NoteColor = (typeof NOTE_COLORS)[number];
+
 @Schema({ timestamps: true }) // adds createdAt and updatedAt
 export class Note {
   /** Firebase UID of the owner; always set from the verified token. */
@@ -14,6 +17,9 @@ export class Note {
 
   @Prop({ default: '', maxlength: 20000 })
   content!: string;
+
+  @Prop({ type: String, enum: NOTE_COLORS, default: 'gray' })
+  color!: NoteColor;
 
   createdAt!: Date;
   updatedAt!: Date;

@@ -14,6 +14,7 @@ const toResponse = (n: NoteDocument) => ({
   id: n.id as string,
   title: n.title,
   content: n.content,
+  color: n.color,
   createdAt: n.createdAt,
   updatedAt: n.updatedAt,
 });

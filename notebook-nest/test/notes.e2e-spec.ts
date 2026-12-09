@@ -63,6 +63,18 @@ describe('Notes API (e2e)', () => {
     await request(app.getHttpServer()).get(`/notes/${body.id}`).set(as('alice')).expect(200);
   });
 
+  it('stores a color, defaults to gray, and rejects unknown colors', async () => {
+    const plain = await request(app.getHttpServer()).post('/notes').set(as('alice')).send({ title: 'a' }).expect(201);
+    expect(plain.body.color).toBe('gray');
+    const pink = await request(app.getHttpServer()).post('/notes').set(as('alice'))
+      .send({ title: 'b', color: 'pink' }).expect(201);
+    expect(pink.body.color).toBe('pink');
+    const changed = await request(app.getHttpServer()).patch(`/notes/${pink.body.id}`).set(as('alice'))
+      .send({ color: 'green' }).expect(200);
+    expect(changed.body.color).toBe('green');
+    await request(app.getHttpServer()).post('/notes').set(as('alice')).send({ title: 'c', color: 'purple' }).expect(400);
+  });
+
   it('requires authentication', async () => {
     await request(app.getHttpServer()).get('/notes').expect(401);
     await request(app.getHttpServer()).post('/notes').send({ title: 'x' }).expect(401);
