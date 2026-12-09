@@ -15,7 +15,9 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class Note(val id: String, val title: String, val content: String)
+val NOTE_COLORS = listOf("yellow", "blue", "green", "pink", "gray")
+
+data class Note(val id: String, val title: String, val content: String, val color: String)
 
 /** Which note the editor is showing: none, a new note, or an existing one. */
 sealed interface Editing {
@@ -60,11 +62,11 @@ class NotesViewModel : ViewModel() {
     fun open(editing: Editing) { _state.value = _state.value.copy(editing = editing, editorError = null) }
     fun close() { _state.value = _state.value.copy(editing = Editing.None, editorError = null) }
 
-    fun save(title: String, content: String) {
+    fun save(title: String, content: String, color: String) {
         if (title.isBlank()) { _state.value = _state.value.copy(editorError = "Give your note a title."); return }
         val current = _state.value.editing
         mutate {
-            val json = JSONObject().put("title", title.trim()).put("content", content).toString()
+            val json = JSONObject().put("title", title.trim()).put("content", content).put("color", color).toString()
             when (current) {
                 is Editing.Existing -> call("PATCH", "/notes/${current.note.id}", json)
                 else -> call("POST", "/notes", json)
@@ -91,7 +93,7 @@ class NotesViewModel : ViewModel() {
         }
     }
 
-    private fun toNote(o: JSONObject) = Note(o.getString("id"), o.getString("title"), o.optString("content", ""))
+    private fun toNote(o: JSONObject) = Note(o.getString("id"), o.getString("title"), o.optString("content", ""), o.optString("color", "gray"))
 
     private suspend fun call(method: String, path: String, body: String? = null): Pair<Int, String> {
         val token = FirebaseAuth.getInstance().currentUser?.getIdToken(false)?.await()?.token

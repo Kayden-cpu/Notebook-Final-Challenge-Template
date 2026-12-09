@@ -1,6 +1,11 @@
 package edu.fhnw.notebookandroid
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -21,18 +26,29 @@ import androidx.compose.ui.unit.sp
 private val Brand = Color(0xFF3B4BD8)
 private val Danger = Color(0xFFB42318)
 
+fun noteColor(name: String): Color = when (name) {
+    "yellow" -> Color(0xFFFBEEB5)
+    "blue" -> Color(0xFFCFE2FF)
+    "green" -> Color(0xFFD4F0DB)
+    "pink" -> Color(0xFFFAD4E0)
+    else -> Color(0xFFE6E7EB)
+}
+
+private val NoteInk = Color(0xFF16181D)
+
 /** Reusable card: title plus a clamped preview of the content. */
 @Composable
 fun NoteCard(note: Note, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = noteColor(note.color), contentColor = NoteInk),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(note.title, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (note.content.isNotBlank()) {
                 Text(note.content, maxLines = 4, overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    color = Color(0xFF3A3F4A))
             }
         }
     }
@@ -77,11 +93,12 @@ fun NotesScreen(state: NotesUiState, onOpen: (Editing) -> Unit, onRetry: () -> U
 @Composable
 fun NoteEditorScreen(
     editing: Editing, state: NotesUiState,
-    onSave: (String, String) -> Unit, onDelete: () -> Unit, onClose: () -> Unit,
+    onSave: (String, String, String) -> Unit, onDelete: () -> Unit, onClose: () -> Unit,
 ) {
     val existing = (editing as? Editing.Existing)?.note
     var title by remember { mutableStateOf(existing?.title ?: "") }
     var content by remember { mutableStateOf(existing?.content ?: "") }
+    var color by remember { mutableStateOf(existing?.color ?: "gray") }
     var confirmDelete by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 16.dp),
@@ -97,8 +114,20 @@ fun NoteEditorScreen(
         OutlinedTextField(content, { content = it }, label = { Text("Note") },
             modifier = Modifier.fillMaxWidth().weight(1f), shape = RoundedCornerShape(12.dp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Color", fontWeight = FontWeight.SemiBold)
+            NOTE_COLORS.forEach { name ->
+                Box(
+                    Modifier.size(34.dp)
+                        .background(noteColor(name), CircleShape)
+                        .border(if (name == color) 3.dp else 1.dp, if (name == color) Color(0xFF16181D) else Color(0x33000000), CircleShape)
+                        .clickable { color = name }
+                        .semantics { contentDescription = "$name color" },
+                )
+            }
+        }
         state.editorError?.let { Text(it, color = Danger) }
-        Button(onClick = { onSave(title, content) }, enabled = !state.saving,
+        Button(onClick = { onSave(title, content, color) }, enabled = !state.saving,
             modifier = Modifier.fillMaxWidth().height(52.dp).padding(bottom = 0.dp), shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Brand, contentColor = Color.White)) {
             if (state.saving) CircularProgressIndicator(Modifier.size(22.dp), color = Color.White, strokeWidth = 2.dp)
