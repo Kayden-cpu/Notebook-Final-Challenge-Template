@@ -39,8 +39,23 @@ fun AppRoot(vm: AuthViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     var registering by rememberSaveable { mutableStateOf(false) }
     when {
-        state.user != null -> HomeScreen(state, vm::callAuthed, vm::logout)
+        state.user != null -> NotesRoot(onLogout = vm::logout)
         registering -> RegisterScreen(state, vm::register) { vm.clearError(); registering = false }
         else -> LoginScreen(state, vm::login) { vm.clearError(); registering = true }
+    }
+}
+
+/** Notes list, or the editor when a note is open. Only exists while signed in, so notes load per user. */
+@Composable
+fun NotesRoot(onLogout: () -> Unit, vm: NotesViewModel = viewModel(key = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid)) {
+    val notes by vm.state.collectAsStateWithLifecycle()
+    val editing = notes.editing
+    if (editing == Editing.None) {
+        NotesScreen(notes, onOpen = vm::open, onRetry = vm::load, onLogout = onLogout)
+    } else {
+        // key() gives each opened note a fresh editor state
+        androidx.compose.runtime.key(editing) {
+            NoteEditorScreen(editing, notes, onSave = vm::save, onDelete = vm::delete, onClose = vm::close)
+        }
     }
 }
