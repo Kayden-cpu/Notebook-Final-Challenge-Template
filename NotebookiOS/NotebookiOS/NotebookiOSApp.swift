@@ -7,9 +7,17 @@
 
 import SwiftUI
 import SwiftData
+import FirebaseCore
 
 @main
 struct NotebookiOSApp: App {
+    @State private var auth: AuthViewModel
+
+    init() {
+        FirebaseApp.configure() // must run before AuthViewModel touches Auth
+        _auth = State(initialValue: AuthViewModel())
+    }
+
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([
             Item.self,
@@ -25,7 +33,8 @@ struct NotebookiOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
+                .environment(auth)
         }
         .modelContainer(sharedModelContainer)
     }
